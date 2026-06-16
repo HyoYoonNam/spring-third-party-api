@@ -31,6 +31,7 @@ public class TossPaymentGateway implements PaymentGateway {
         TossPaymentResponse paymentResponse = tossRestClient.post()
                 .uri("/v1/payments/confirm")
                 .contentType(MediaType.APPLICATION_JSON)
+                .body(confirmation)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (req, res) -> {
                     TossErrorResponse errorResponse = objectMapper.readValue(res.getBody(), TossErrorResponse.class);
