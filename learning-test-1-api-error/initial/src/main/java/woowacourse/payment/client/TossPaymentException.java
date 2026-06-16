@@ -22,9 +22,20 @@ public class TossPaymentException extends RuntimeException {
      * Toss 에러 응답({code, message})을 도메인 예외로 매핑한다. 정의되지 않은 코드는 기본 TossPaymentException 으로 떨어진다.
      */
     public static TossPaymentException of(HttpStatusCode status, TossErrorResponse error) {
-        // TODO: error.code() 별로 알맞은 중첩 예외를 반환한다(코드↔예외 짝은 아래 중첩 클래스 참고).
-        //   정의되지 않은 코드는 기본 TossPaymentException 으로 반환한다.
-        return new TossPaymentException(status, error.code(), error.message());
+        final String errorCode = error.code();
+        final String errorMessage = error.message();
+        return switch (errorCode) {
+            case "ALREADY_PROCESSED_PAYMENT" -> new TossPaymentException.AlreadyProcessed(errorMessage);
+            case "DUPLICATED_ORDER_ID" -> new TossPaymentException.DuplicatedOrder(errorMessage);
+            case "NOT_FOUND_PAYMENT_SESSION" -> new TossPaymentException.SessionExpired(errorMessage);
+            case "INVALID_REQUEST" -> new TossPaymentException.InvalidRequest(errorMessage);
+            case "UNAUTHORIZED_KEY" -> new TossPaymentException.GatewayConfig(errorMessage);
+            case "INVALID_API_KEY" -> new TossPaymentException.GatewayConfig(errorMessage);
+            case "REJECT_CARD_PAYMENT" -> new TossPaymentException.CardRejected(errorMessage);
+            case "NOT_FOUND_PAYMENT" -> new TossPaymentException.PaymentNotFound(errorMessage);
+            case "FAILED_PAYMENT_INTERNAL_SYSTEM_PROCESSING" -> new TossPaymentException.Retryable(errorMessage);
+            default -> new TossPaymentException(status, errorCode, errorMessage);
+        };
     }
 
     public HttpStatusCode getStatus() {

@@ -75,6 +75,8 @@ class TossPaymentGatewayTest {
         var result = tossPaymentGateway.confirm(
                 new PaymentConfirmation("test_pk_1", "order-1", 10000L));
 
+        System.out.println("result = " + result);
+
         assertThat(result.status()).isEqualTo(PaymentStatus.DONE);
         assertThat(result.approvedAmount()).isEqualTo(10000L);
     }
