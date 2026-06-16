@@ -21,6 +21,9 @@ public class PaymentService {
         var order = orderRepository.getByOrderId(orderId);
         // TODO: 저장된 주문 금액과 요청 amount 가 다르면 PaymentAmountMismatchException 으로 게이트웨이 호출 '전에' 차단한다.
         var confirmation = new PaymentConfirmation(paymentKey, orderId, amount);
+        if (!order.getAmount().equals(confirmation.amount())) {
+            throw new PaymentAmountMismatchException(order.getAmount(), confirmation.amount());
+        }
         return paymentGateway.confirm(confirmation);
     }
 
