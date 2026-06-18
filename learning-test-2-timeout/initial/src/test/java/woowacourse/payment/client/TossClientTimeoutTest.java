@@ -69,7 +69,6 @@ class TossClientTimeoutTest {
                 .setHeader("Content-Type", "application/json")
                 .setBody(SUCCESS_BODY)
                 .setHeadersDelay(2, TimeUnit.SECONDS));
-
         var start = System.nanoTime();
         assertThatThrownBy(() -> tossPaymentGateway.confirm(confirmation()))
                 .isInstanceOf(RestClientException.class)
