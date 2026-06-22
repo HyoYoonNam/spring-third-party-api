@@ -15,22 +15,22 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = {
-    "rate-limit.capacity=1",
-    "rate-limit.refill-per-second=0.001" // 테스트 도중 보충이 일어나지 않을 만큼 느리게
+        "rate-limit.capacity=1",
+        "rate-limit.refill-per-second=0.001" // 테스트 도중 보충이 일어나지 않을 만큼 느리게
 })
 class RateLimitInterceptorTest {
 
-  @Autowired
-  private MockMvc mockMvc;
+    @Autowired
+    private MockMvc mockMvc;
 
-  @Test
-  void 한도내_요청은_200이고_한도초과_요청은_429와_RetryAfter헤더를_받는다() throws Exception {
-    mockMvc.perform(post("/v1/payments/confirm").contentType(APPLICATION_JSON).content("{}"))
-        .andExpect(status().isOk());
+    @Test
+    void 한도내_요청은_200이고_한도초과_요청은_429와_RetryAfter헤더를_받는다() throws Exception {
+        mockMvc.perform(post("/v1/payments/confirm").contentType(APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
 
-    mockMvc.perform(post("/v1/payments/confirm").contentType(APPLICATION_JSON).content("{}"))
-        .andExpect(status().isTooManyRequests())
-        .andExpect(header().exists("Retry-After"));
-  }
+        mockMvc.perform(post("/v1/payments/confirm").contentType(APPLICATION_JSON).content("{}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+    }
 
 }
