@@ -9,6 +9,8 @@ import java.util.function.LongSupplier;
  */
 public class TokenBucketRateLimiter {
 
+    private static final double MINIMUM_TOKEN = 1.0;
+    private static final long NANO_TO_SECOND = 1_000_000_000L;
     private final long capacity;        // 버킷 최대 용량(버스트 허용량)
     private final double refillPerSec;  // 초당 보충 토큰 수 = 허용 TPS 상한
     private final LongSupplier nanoClock;
@@ -29,7 +31,12 @@ public class TokenBucketRateLimiter {
      */
     public synchronized boolean tryConsume() {
         // TODO: refill() 후 토큰이 1개 이상이면 1개 소비하고 true, 아니면 false.
-        return false;
+        refill();
+        if (!hasAvailableToken()) {
+            return false;
+        }
+        availableTokens -= MINIMUM_TOKEN;
+        return true;
     }
 
     /**
@@ -37,7 +44,12 @@ public class TokenBucketRateLimiter {
      */
     public synchronized long retryAfterSeconds() {
         // TODO: refill() 후 토큰이 1개 이상이면 0, 부족하면 1개가 찰 때까지 필요한 초를 올림으로 반환한다.
-        return 0;
+        refill();
+        if (hasAvailableToken()) {
+            return 0;
+        }
+        double tokensNeeded = (MINIMUM_TOKEN - availableTokens);
+        return (long) Math.ceil(tokensNeeded / refillPerSec);
     }
 
     /**
@@ -45,6 +57,13 @@ public class TokenBucketRateLimiter {
      */
     private void refill() {
         // TODO: 경과 시간(nanoClock - lastRefillNanos)에 비례해 토큰을 보충하고(상한 capacity), lastRefillNanos 를 갱신한다.
+        long nanoTime = nanoClock.getAsLong();
+        double elapsedSeconds = (nanoTime - lastRefillNanos) / (double) NANO_TO_SECOND;
+        availableTokens = Math.min(capacity, availableTokens + refillPerSec * elapsedSeconds);
+        lastRefillNanos = nanoTime;
     }
 
+    private boolean hasAvailableToken() {
+        return availableTokens >= MINIMUM_TOKEN;
+    }
 }
