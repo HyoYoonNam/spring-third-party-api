@@ -19,10 +19,13 @@ public class OutboundRateLimitInterceptor implements ClientHttpRequestIntercepto
     }
 
     @Override
-    public ClientHttpResponse intercept(
-            HttpRequest request, byte[] body, ClientHttpRequestExecution execution) throws IOException {
+    public ClientHttpResponse intercept(HttpRequest request, byte[] body,
+                                        ClientHttpRequestExecution execution) throws IOException {
         // TODO: tryConsume() 이 false 면 execution 을 호출하지 말고 OutboundRateLimitException 을 던진다.
         // 지금은 한도와 무관하게 그대로 내보내므로, 한도 초과 거부 테스트가 실패한다.
+        if (!rateLimiter.tryConsume()) {
+            throw new OutboundRateLimitException("외부로 나가는 요청의 한도를 넘었습니다.");
+        }
         return execution.execute(request, body);
     }
 
